@@ -13,7 +13,7 @@ from pydantic import BaseModel
 from starlette.requests import ClientDisconnect
 from core.session import resets_at
 from core import api_calls, runtime, calls, diskq, hostfs, rates
-from convo import ctxmap, ctxedit, spendmap, personas, naming, voice, summaries, keepwarm
+from convo import ctxmap, ctxedit, spendmap, personas, naming, voice, summaries, keepwarm, gpt_direct
 from private import isolation
 from remote import devices, sshgw, workdev
 from family import subsessions, groupchat
@@ -192,6 +192,7 @@ class NewSession(BaseModel):
     mode: str | None = None    # 新会话标签页上选的权限模式，不选就是 DEFAULT_MODE
     model: str | None = None   # 新会话标签页上选的模型，不选就按 Claude Code 自己的设置
     effort: str | None = None  # 新会话标签页上选的思考强度，不选就按 Claude Code 自己的设置
+    gptDirect: bool = False    # 会话级直答风格；实际运行 GPT 时才附加，默认关闭
     visible: str | list[str] | None = None   # 新会话标签页上选的可见范围（登录的人才有），不选就是只有自己
     persona: str | None = None   # 新会话标签页上选的人设卡编号，空字符串是不用；不给就按这个人设的默认（personas.pick）
     personaConsent: str | None = None   # 弹窗里同意过的那一版的指纹（带命令、脚本或很长的卡第一次用时，见 personas.pick）
@@ -1739,6 +1740,8 @@ class Birth:
                     return self.fail(f"没能记下这个会话是从哪几条待办开出的：{e}")
             if self.stopped:
                 return
+            if body.gptDirect:
+                await saved(gpt_direct.remember(self.sid, True), "GPT 直答模式")
             env = isolation.for_sid(self.sid)
             d = self.driver = new_driver(self.sid, str(self.cwd), resume=False, account=self.account,
                                          mode=run_mode(self.account, self.mode), model=launch_model(self.account, env, self.model),
@@ -1897,6 +1900,19 @@ async def mark_as_cli(path: Path, d: runtime.Driver):
                 at = data.find(ENTRY_SDK, at + 1)
     except OSError:
         pass
+
+
+class GptDirectBody(BaseModel):
+    on: bool
+
+
+@router.post("/api/tabs/{tid}/gpt-direct", dependencies=[Depends(full_only)])
+async def set_gpt_direct(tid: str, body: GptDirectBody, me: Who = Depends(who)):
+    """只保存本会话的风格偏好；下一次 UserPromptSubmit 生效，不打断在途回复。"""
+    tab = used_tab(tid, me)
+    await saved(gpt_direct.remember(tab.sid, body.on), "GPT 直答模式")
+    publish(tab)
+    return tab.brief()
 
 
 class EffortBody(BaseModel):

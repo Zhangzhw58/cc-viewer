@@ -546,6 +546,16 @@
             ? `未设置，最近一次请求使用 ${effortOf(current).level}` : `${effortOf(current).level} 来自 Claude Code 默认设置` }}</small>
           <p v-if="!nativeTab(current) && !effortOf(current).level" class="empty">未设置时使用 Claude Code 默认强度</p>
           <p v-if="effortError" class="error">{{ effortError }}</p>
+          <template v-if="!nativeTab(current) && (modelOf(current).model?.startsWith('gpt-') || current.gptDirect)">
+            <div class="dd-title effort-title">回答风格</div>
+            <button class="dd-item" role="switch" :aria-checked="!!current.gptDirect"
+                    :class="{ on: current.gptDirect }" :disabled="gptDirectBusy"
+                    @click="setGptDirect(!current.gptDirect)">
+              <span>GPT 直答模式</span><small>{{ current.gptDirect ? '开' : '关' }}</small>
+            </button>
+            <small class="effort-from">仅 GPT · 下一条消息生效 · 不改变权限</small>
+            <p v-if="gptDirectError" class="error">{{ gptDirectError }}</p>
+          </template>
         </div>
       </div>
       <span v-else-if="current.model" class="chip model-chip">{{ chipModel(current.model) }}</span>

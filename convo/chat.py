@@ -1507,6 +1507,10 @@ class Driver:
                                            "permissionDecisionReason": "这个会话的权限模式是全部拒绝（denyAll）：只能对话，不能调用任何工具。请直接用文字回答；需要用工具时，请用户在网页上换一个权限模式。"}}
         if not why:
             ev, notes = inp.get("hook_event_name"), []
+            # 只在主会话的新一条消息上附直答风格，不覆盖既有钩子或改变权限。
+            from convo import gpt_direct
+            if text := gpt_direct.note(self, inp):
+                notes.append(text)
             # 续接时没能接回约好的叫醒（restore_wakes）：附进这之后的第一次请求，只附一次；子代理里的工具不附，那是给子代理看的
             if self.wake_lost and self.task_profile is None and ev in ("UserPromptSubmit", "PostToolUse") and not inp.get("agent_id"):
                 notes.append(self.wake_lost)

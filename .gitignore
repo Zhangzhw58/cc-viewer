@@ -30,6 +30,7 @@
 !/personas/
 !/pc-tunnel/
 !/docs/
+!/tests/
 # 按域分的后端包
 !/core/
 !/convo/

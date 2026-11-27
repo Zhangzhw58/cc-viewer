@@ -681,6 +681,23 @@ export function useChat({ current, stickToBottom, readonly, createFrom, pushQuie
     modelBusy.value = false;
   }
 
+  const gptDirectBusy = ref(false), gptDirectError = ref('');
+  async function setGptDirect(on) {
+    const tab = current.value;
+    if (!tab || gptDirectBusy.value) return;
+    gptDirectError.value = '';
+    if (tab.fresh) return (tab.gptDirect = on);
+    gptDirectBusy.value = true;
+    try {
+      Object.assign(tab, await withTab(tab, () => api(`/api/tabs/${tab.id}/gpt-direct`, { method: 'POST', body: { on } })));
+    } catch (e) {
+      gptDirectError.value = e.message;
+      fail('设置 GPT 直答模式', e);
+    } finally {
+      gptDirectBusy.value = false;
+    }
+  }
+
   // 换思考强度（null = 不指定，按 Claude Code 自己的设置）。CLI 连着时服务器替用户发一句 /effort，Claude 正在回复也能换，
   // 排到这一轮结束才执行；没连着的下次发话带着新强度续接。用上之前面板上灰着、写明什么时候生效（effortOf 的 pending）
   const effortError = ref(''), effortBusy = ref(false);
@@ -1000,6 +1017,7 @@ export function useChat({ current, stickToBottom, readonly, createFrom, pushQuie
     composerInput, autoGrow, setComposerH, onEnter, sendChat, setVoiceBusy, handoffChat, stageChat, unstage, retrySend, restoreFailed, stopChat, quote, atMember, refill, answer, onPaste, onDropFiles, onPickFiles, onPickAny, pickUpload, dropFile, fileSize,
     ctx, reqWarn,
     info, openInfo, loadInfo, modelList, claudeModels, isModel, modelBusy, modelError, setModel, effortBusy, effortError, setEffort, runModeOf,
+    gptDirectBusy, gptDirectError, setGptDirect,
     MODE_TIPS, modeError, modeBusy, setMode, accountError, accountBusy, setAccount, nativeTab, nativeDecision, nativeOptionLabel,
     composerHint: touch ? '输入消息…' : 'Enter 发送，Shift+Enter 换行，/ 输入指令',
   };

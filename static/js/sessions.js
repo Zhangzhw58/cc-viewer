@@ -1418,6 +1418,7 @@ export function useSessions({ tabs, current, select, openTab, readonly, newFresh
                 // 没亲手选过模型就交界面上显示的那个（app.js 的 modelOf），所见即所得：不交 null 让服务器自己推；
                 // 什么都没显示才交 null。显示的模型在这个号上没有单价、没接入，由服务器照常拦下并说明，这里不换
                 mode: tab.webMode || null, model: tab.webModel || shownModel?.(tab) || null, effort: tab.webEffort || null,
+                gptDirect: !!tab.gptDirect,
                 visible: tab.owner ? tab.visible : null, environment,
                 // 人设卡同样交界面上选中的那张（没选过就是自己设的默认），空字符串是不用
                 persona, ...(personaConsent ? { personaConsent } : {}), remember: true,

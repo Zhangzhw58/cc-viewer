@@ -159,8 +159,10 @@ class Tab:
 
     def chat_state(self):
         """网页对话那一侧的状态，brief 和 state 都从这里取，不用各写一遍。"""
+        from convo import gpt_direct
         d, p = self.driver, self.prep
         return {"running": bool(d and d.running) or bool(p), "chatError": d.error if d else "",
+                "gptDirect": gpt_direct.enabled(self.sid),
                 # 一轮的结果消息收到过几条：打断后 CLI 马上开新的一轮（排着的插话），前端靠它变了撤掉「已请求打断」
                 "results": d.results if d else 0,
                 # 这一轮走到哪一步（查看器在核对额度 / 启动 Claude Code / 等上游 / 思考 / 执行工具……）
